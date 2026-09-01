@@ -283,11 +283,217 @@ result conceptually :
 }
 
 
+The result is a:
+
+```kotlin
+Map<Char, List<String>>
+```
+
+### 5. Partition()
+
+`partition()` divides a collection into **two lists** based on a condition.
+
+```kotlin
+val numbers = listOf(1, 2, 3, 4, 5)
+
+val (even, odd) = numbers.partition { 
+    it % 2 == 0
+}
+
+```
+
+Result:
+
+even = [2,4]
+odd = [1,3,5]
+
+This is particularly convenient when you specifically want **matching and non-matching elements.**
+
+
+### 6. associate()
+
+`associate()` converts collection elements in `map`
+
+For example 
+
+```kotlin
+data class User(
+    val id: Int,
+    val name: String
+)
+
+val users = listOf(
+    User(1, "Alex"),
+    User(2, "Bob")
+)
+```
+
+We can create 
+
+```kotlin
+val usersById = users.associate {
+    it.id to it.name
+}
+```
+
+Result:
+
+{
+1 = Alex,
+2 = Bob
+}
+
+
+Type: `Map<Int, String>`
 
 
 
+## Sequences and Lazy Evaluations
+
+So far we've mostly worked with regular collections:
+
+```kotlin
+val numbers = listOf(1,2,3,4,5)
+```
+
+When we perform operations such as `map()` and `filter()` on a collection, the operations are generally performed eagerly.
 
 
+### 1. Eager evaluation
 
+Consider 
 
+```kotlin
+val result = listOf(1,2,3,4)
+    .map { 
+        println("map: $it")
+        it*10
+    }
+    .filter { 
+        println("filter: $it")
+        it > 20
+    }
+```
+
+The `map()` operation process the **entire collection first:** 
+
+```text
+map: 1
+map: 2
+map: 3
+map: 4
+```
+
+giving [10,20,30,40]
+
+Then `filter()` process that result:
+
+```text
+filter: 10
+filter: 20
+filter: 30
+filter: 40
+```
+
+Final result = [30, 40]
+
+```text
+Collection
+    ↓
+map ALL elements
+    ↓
+intermediate List
+    ↓
+filter ALL elements
+    ↓
+final List
+
+```
+
+---
+
+### 2. Sequences are lazy
+
+A Sequence behaves differently.
+
+You can convert a collection into a sequence:
+
+```kotlin
+val result = listOf(1, 2, 3, 4)
+    .asSequence()
+    .map {
+        println("map: $it")
+        it * 10
+    }
+    .filter {
+        println("filter: $it")
+        it > 20
+    }
+```
+
+At this point, **nothing necessarily gets processed yet.**
+
+Why?
+
+Because map() and filter() on a Sequence are lazy intermediate operations.
+
+The sequence describes what should happen, but doesn't immediately execute it.
+
+You need a terminal operation: `.toList()`.So
+
+```kotlin
+val result = listOf(1, 2, 3, 4)
+    .asSequence()
+    .map {
+        println("map: $it")
+        it * 10
+    }
+    .filter {
+        println("filter: $it")
+        it > 20
+    }
+    .toList()
+```
+
+Now evaluation happens.
+
+But here's the important difference.
+Instead of:
+
+```text
+map all → filter all
+```
+
+the sequence processes elements through the entire pipeline:
+
+```text
+1 → map → filter
+2 → map → filter
+3 → map → filter
+4 → map → filter
+```
+
+So the output is:
+
+```text
+map: 1
+filter: 10
+
+map: 2
+filter: 20
+
+map: 3
+filter: 30
+
+map: 4
+filter: 40
+```
+
+Result:
+
+```text
+[30, 40]
+```
+
+---
 

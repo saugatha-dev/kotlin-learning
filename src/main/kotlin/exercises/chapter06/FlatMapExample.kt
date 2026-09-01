@@ -16,9 +16,28 @@ val users = listOf(
 
 
 fun main() {
-    val result = numbers.flatMap {
-        listOf(it, it*10)
+    val result = users.map {
+        it.skills
     }
 
     println(result)
+
+
+    val resultFlatMap = users.flatMap {
+        it.skills
+    }
+
+    println(resultFlatMap)
+
+//    val result = numbers.flatMap {
+//        listOf(it, it*10)
+//    }
+
+//    println(result)
+
+//    val result = numbers.map {
+//        it*10
+//    }
+//
+//    println(result)
 }
