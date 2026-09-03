@@ -497,3 +497,350 @@ Result:
 
 ---
 
+### 3. Intermediate vs terminal operations 
+
+This distinction is critical.
+
+Intermediate operations
+
+They return another `Sequence` and are lazy:
+
+```text
+map()
+filter()
+take()
+drop()
+```
+
+for example
+
+```kotlin
+sequence 
+    .map{  }
+    .filter{ }
+
+```
+
+Nothing has necessarily evaluated yet.
+
+### Terminal Operations
+
+They actually consume or evaluate the sequence:
+
+```text
+toList()
+count()
+first()
+find()
+any()
+all()
+```
+
+For example
+
+```text
+sequence
+    .map {}
+    .filter{}
+    .toList()
+```
+
+`toList()` triggers the evaluation.
+
+Think
+
+```text
+
+Intermediate
+     ↓
+build pipeline
+     ↓
+Terminal
+     ↓
+execute pipeline
+
+```
+
+### 4. Why laziness can be useful
+
+Consider 
+
+```kotlin
+val result = (1..1_000_000)
+    .asSequence()
+    .map { it * 2 }
+    .filter { it > 100 }
+    .take(5)
+    .toList()
+```
+
+A sequence doesn't need to transform all one million elements before producing the first five matching results.
+
+
+It can effectively work like:
+
+```text
+1 → map → filter → doesn't match
+2 → map → filter → doesn't match
+...
+51 → map → filter → matches
+52 → map → filter → matches
+...
+```
+
+Once it has found five matching elements, take(5) allows evaluation to stop.
+
+That's one major advantage of lazy sequences.
+
+
+### 5. Collection vs Sequence
+
+A useful mental model:
+
+Collection 
+
+```text
+map entire collection
+       ↓
+create intermediate collection
+       ↓
+filter entire collection
+       ↓
+create another collection
+```
+
+Sequence
+
+```text
+element
+   ↓
+map
+   ↓
+filter
+   ↓
+next element
+   ↓
+map
+   ↓
+filter
+```
+
+Sequences can therefore avoid unnecessary intermediate collections and can stop early when a terminal operation allows it.
+
+
+
+
+## Kotlin Sequence Pipeline — Summary
+
+**1. `asSequence()` makes the pipeline lazy**
+
+```kotlin
+
+val result = numbers
+    .asSequence()
+    .filter { ... }
+    .map { ... }
+
+```
+
+At this point, nothing is executed.
+
+filter() and map() are intermediate operations.
+
+**2. A terminal operation starts evaluation**
+
+```text
+.toList()
+.find()
+.all()
+.any()
+.count()
+```
+
+The terminal operation drives the evaluation.
+
+**3. Elements travel through the chain one at a time**
+
+Consider
+
+```kotlin
+(1..10)
+    .asSequence()
+    .filter { it % 2 == 0 }
+    .map { it * 10 }
+    .take(3)
+    .toList()
+```
+
+Don't imagine:
+
+```text
+filter entire list
+      ↓
+create list
+      ↓
+map entire list
+      ↓
+create list
+      ↓
+take 3
+```
+
+Instead think
+
+```text
+1 → filter  No → next
+2 → filter  Yes → map → take → keep 20
+3 → filter  No → next
+4 → filter  Yes → map → take → keep 40
+5 → filter  No → next
+6 → filter  Yes → map → take → keep 60
+```
+
+take(3) now has 3 elements, so evaluation stops.
+
+Final 
+
+```text
+[20, 40, 60]
+```
+
+
+**(IMPORTANT)4. If an operation rejects an element, move to the next source element**
+
+For:
+
+```text
+filter { it % 2 == 0 }
+```
+we get:
+
+```text
+1 → filter → false → discard → next source element
+2 → filter → true  → continue to next operation
+```
+
+
+**5. take(n) works at its position in the chain**
+
+This
+
+```text
+filter { even }
+.take(3)
+```
+
+Means
+
+Keep the first 3 elements that survive the filter.
+
+Result:
+
+```text
+[2,4,6]
+```
+
+But
+
+```text
+.take(3)
+.filter { even }
+```
+
+Result [2]
+
+So **operation order matters.**
+
+**6. Short-circuiting can stop the pipeline early**
+
+Some terminal operations don't need the entire source.
+
+
+```text
+.first()
+.find { ... }
+.any { ... }
+.all { ... }
+```
+
+
+For example:
+
+```text
+(1..1_000_000)
+    .asSequence()
+    .find { it > 100 }
+```
+
+Evaluation
+
+```text
+1 → false
+2 → false
+...
+100 → false
+101 → true → STOP
+```
+
+It doesn't process the remaining 999,899 elements.
+
+### The complete mental picture
+
+Think of a Sequence as a conveyor belt:
+
+```text
+                         ┌─ filter
+                         ↓
+SOURCE → element → filter → map → take → TERMINAL
+           ↑
+           │
+       next element
+```
+
+
+For every source element:
+
+
+```text
+Take next element
+       ↓
+First operation
+       ↓
+If accepted → next operation
+       ↓
+If rejected → discard
+       ↓
+Get next source element
+```
+
+And the **terminal operation** determines **when the whole process is finished.**
+
+### The 5 rules to remember
+
+1. `asSequence` -> **lazy pipeline**
+2. **Intermediate operations** -> **don't execute immediately**
+3. **Terminal operation** -> **starts evaluation**
+4. **Elements flow through the pipeline one at a time.**
+5. **take() and short-circuiting terminal operations can stop evaluation early.**
+
+
+**Intermediate short-circuiting:**
+```text
+take
+takeWhile
+```
+
+**Terminal short-circuiting:**
+```text
+first
+first { }
+find 
+any 
+all
+none
+contains
+indexOf
+indexOfFirst
+```
+
+
