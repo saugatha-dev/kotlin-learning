@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 
+
+// Cold Flow
 fun main() {
 //    runBlocking {
 //        getNumbers()
